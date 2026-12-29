@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4b126b">
+<meta name="description" content="Paulla Criarte — controle de vendas, clientes, mercadorias e compras de matéria-prima.">
+<title>Paulla Criarte</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--roxo:#4b126b;--roxo2:#7812a0;--ouro:#e8b94e;--fundo:#f8effb;--texto:#351044;--muted:#76517f;--ok:#176b24;--warn:#835400;--danger:#a11d2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--texto);padding-bottom:86px}
+header{background:linear-gradient(135deg,#300744,#8113a5);color:#fff;padding:20px 16px 16px;text-align:center;border-bottom:4px solid var(--ouro)}
+header h1{margin:0;color:#ffdc83;font-family:Georgia,serif;font-size:27px;letter-spacing:.5px}
+header p{margin:6px 0 0;font-size:14px}
+main{max-width:760px;margin:auto;padding:14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card,.panel{background:#fff;border:1px solid #ead7f1;border-radius:15px;padding:14px;box-shadow:0 2px 8px #4b126b12}
+.card small{display:block;color:var(--muted)}
+.card strong{display:block;font-size:20px;margin-top:5px}
+.card.alert{border-color:#f0d48a;background:#fffaf0}
+section{display:none}.active{display:block}.panel{margin-bottom:12px}
+h2{font-size:19px;color:var(--roxo);margin:3px 0 12px}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d5b8df;border-radius:9px;font-size:16px;background:#fff;color:var(--texto)}
+button{border:0;border-radius:10px;padding:12px 10px;background:var(--roxo);color:#fff;font-weight:700;cursor:pointer;font-size:15px;min-height:46px}
+button.secondary{background:#f0e1f5;color:var(--roxo);border:1px solid #d9b6e5}
+button.gold{background:linear-gradient(120deg,#f5d98e,#d99b25);color:#351044}
+button.danger{background:#fde8eb;color:var(--danger);border:1px solid #f3b7bf}
+button.small{padding:8px 10px;min-height:40px;font-size:14px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1}
+.item{border-top:1px solid #eee;padding:11px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item:first-child{border-top:0}
+.item small{display:block;color:var(--muted);margin-top:3px;line-height:1.4}
+.item .side{text-align:right;flex-shrink:0}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 8px;border-radius:20px;background:#eee;margin-top:5px}
+.paid{background:#dff5df;color:var(--ok)}.pending{background:#fff0c7;color:var(--warn)}.partial{background:#e3e8ff;color:#2c3e9e}.late{background:#fde8eb;color:var(--danger)}
+.muted{font-size:13px;color:var(--muted);line-height:1.45}
+.empty{color:#886d91;text-align:center;padding:16px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.quick button{padding:16px 10px;font-size:16px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ead7f1;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:transparent;color:var(--muted);font-size:12px;padding:8px 2px;min-height:52px;border-radius:10px}
+nav button.on{background:#f0e1f5;color:var(--roxo)}
+nav .ico{display:block;font-size:19px;line-height:1.15}
+#toast{position:fixed;left:14px;right:14px;bottom:92px;background:#351044;color:#fff;border-radius:12px;padding:12px 14px;display:none;justify-content:space-between;align-items:center;gap:10px;z-index:20;box-shadow:0 6px 20px #0003}
+#toast button{background:var(--ouro);color:#351044;min-height:38px;padding:8px 12px}
+footer{text-align:center;color:#8b7193;font-size:12px;padding:10px 18px}
+.low{color:var(--danger);font-weight:700}
+@media(max-width:380px){.cards{grid-template-columns:1fr 1fr}.card strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header><h1>✦ PAULLA CRIARTE ✦</h1><p>Controle de vendas, mercadorias e dinheiro</p></header>
+<main>
+<section id="home" class="active">
+  <div class="panel">
+    <label for="monthFilter">Período do resumo</label>
+    <input id="monthFilter" type="month">
+    <p class="muted">Deixe o mês escolhido para ver só aquele mês. “Clientes a pagar” mostra tudo que ainda falta receber, de qualquer mês.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><small>Recebido no período</small><strong id="received">R$ 0,00</strong></div>
+    <div class="card"><small>Matéria-prima no período</small><strong id="spent">R$ 0,00</strong></div>
+    <div class="card"><small>Saldo do período</small><strong id="balance">R$ 0,00</strong></div>
+    <div class="card alert"><small>Clientes a pagar (total)</small><strong id="pending">R$ 0,00</strong></div>
+  </div>
+  <div class="quick">
+    <button class="gold" onclick="show('sales')">＋ Nova venda</button>
+    <button onclick="show('buys')">＋ Nova compra</button>
+    <button class="secondary" onclick="show('stock')">Mercadorias</button>
+    <button class="secondary" onclick="show('more')">Backup</button>
+  </div>
+  <div class="panel"><h2>Quem ainda deve</h2><div id="dueList"></div></div>
+  <div class="panel"><h2>Estoque acabando</h2><div id="lowList"></div></div>
+</section>
+
+<section id="sales">
+  <div class="panel"><h2 id="saleTitle">Nova venda</h2>
+    <label for="client">Nome do cliente</label><input id="client" placeholder="Nome completo" autocomplete="off">
+    <label for="saleDesc">Produto / descrição</label><input id="saleDesc" placeholder="Ex.: kit de laços" autocomplete="off">
+    <div class="row">
+      <div><label for="saleValue">Valor total (R$)</label><input id="saleValue" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="salePaid">Já pagou (R$)</label><input id="salePaid" inputmode="decimal" placeholder="0,00"></div>
+    </div>
+    <div class="row">
+      <div><label for="saleDate">Data da venda</label><input id="saleDate" type="date"></div>
+      <div><label for="saleDue">Vencimento (se fiado)</label><input id="saleDue" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="saleMethod">Forma de pagamento</label>
+        <select id="saleMethod"><option value="">Não informar</option><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Outro</option></select></div>
+      <div><label for="salePhone">WhatsApp do cliente (opcional)</label><input id="salePhone" inputmode="tel" placeholder="71 99999-9999"></div>
+    </div>
+    <p class="muted">Se a cliente pagou tudo, coloque o mesmo valor em “Já pagou”. Se pagou só uma parte, o app mostra quanto falta.</p>
+    <div class="actions"><button class="gold" onclick="addSale()">Salvar venda</button><button class="secondary" id="saleCancel" style="display:none" onclick="cancelEdit('sales')">Cancelar edição</button></div>
+  </div>
+  <div class="panel"><h2>Clientes e pagamentos</h2>
+    <input id="saleSearch" placeholder="Buscar cliente ou produto…" oninput="render()">
+    <div id="salesList"></div>
+  </div>
+</section>
+
+<section id="stock">
+  <div class="panel"><h2 id="stockTitle">Entrada e saída de mercadorias</h2>
+    <label for="prod">Nome do produto</label><input id="prod" placeholder="Ex.: laço, tiara, chaveiro" autocomplete="off" list="prodNames"><datalist id="prodNames"></datalist>
+    <div class="row">
+      <div><label for="qty">Quantidade</label><input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+      <div><label for="stockType">Movimentação</label><select id="stockType"><option>Entrada</option><option>Saída</option></select></div>
+    </div>
+    <label for="stockDate">Data</label><input id="stockDate" type="date">
+    <div class="actions"><button class="gold" onclick="addStock()">Registrar produto</button><button class="secondary" id="stockCancel" style="display:none" onclick="cancelEdit('stock')">Cancelar edição</button></div>
+  </div>
+  <div class="panel"><h2>Estoque atual</h2><div id="stockList"></div></div>
+  <div class="panel"><h2>Movimentações</h2><div id="stockMoves"></div></div>
+</section>
+
+<section id="buys">
+  <div class="panel"><h2 id="buyTitle">Compra de matéria-prima</h2>
+    <label for="material">Material comprado</label><input id="material" placeholder="Ex.: fitas, pérolas, cola" autocomplete="off">
+    <div class="row">
+      <div><label for="buyValue">Valor gasto (R$)</label><input id="buyValue" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="buyDate">Data</label><input id="buyDate" type="date"></div>
+    </div>
+    <label for="supplier">Onde comprou (opcional)</label><input id="supplier" placeholder="Ex.: loja do centro, Shopee" autocomplete="off">
+    <div class="actions"><button class="gold" onclick="addBuy()">Registrar compra</button><button class="secondary" id="buyCancel" style="display:none" onclick="cancelEdit('buys')">Cancelar edição</button></div>
+  </div>
+  <div class="panel"><h2>Compras registradas</h2><div id="buyList"></div></div>
+</section>
+
+<section id="more">
+  <div class="panel"><h2>Histórico geral</h2>
+    <input id="historySearch" placeholder="Buscar no histórico…" oninput="render()">
+    <div id="historyList"></div>
+  </div>
+  <div class="panel"><h2>Backup dos dados</h2>
+    <p class="muted">Os dados ficam salvos <b>neste celular</b>. Faça backup de vez em quando e guarde o arquivo: é ele que permite recuperar tudo se trocar de celular ou limpar o navegador.</p>
+    <div class="actions"><button class="gold" onclick="backup()">Baixar backup</button></div>
+    <label for="importFile">Restaurar um backup</label>
+    <input id="importFile" type="file" accept=".json,application/json" onchange="importBackup(this)">
+    <div class="actions"><button class="secondary" onclick="exportCsv()">Baixar planilha (CSV)</button></div>
+  </div>
+  <div class="panel" id="installPanel"><h2>Instalar no celular</h2>
+    <p class="muted">No Android, abra o menu <b>⋮</b> do Chrome e toque em <b>“Instalar aplicativo”</b> ou <b>“Adicionar à tela inicial”</b>. Depois o Paulla Criarte abre pelo ícone, igual a um aplicativo, e funciona sem internet.</p>
+    <div class="actions"><button id="installBtn" style="display:none" onclick="installApp()">Instalar agora</button></div>
+  </div>
+  <div class="panel"><h2>Apagar tudo</h2>
+    <p class="muted">Só use se tiver certeza. Faça um backup antes.</p>
+    <div class="actions"><button class="danger" onclick="clearAll()">Apagar todos os dados</button></div>
+  </div>
+</section>
+<footer>PAULLA CRIARTE • Seus registros são armazenados neste aparelho.</footer>
+</main>
+
+<nav>
+  <button id="nav-home" class="on" onclick="show('home')"><span class="ico">⌂</span>Início</button>
+  <button id="nav-sales" onclick="show('sales')"><span class="ico">R$</span>Vendas</button>
+  <button id="nav-stock" onclick="show('stock')"><span class="ico">▦</span>Estoque</button>
+  <button id="nav-buys" onclick="show('buys')"><span class="ico">🛒</span>Compras</button>
+  <button id="nav-more" onclick="show('more')"><span class="ico">⋯</span>Mais</button>
+</nav>
+<div id="toast"><span id="toastText"></span><button onclick="undoDelete()">Desfazer</button></div>
+
+<script>
+const KEY='paulla_criarte_v1';
+let data=load();
+let editing={stock:null,sales:null,buys:null};
+let lastDeleted=null,toastTimer=null,deferredInstall=null;
+
+function emptyData(){return{stock:[],sales:[],buys:[]}}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw)return emptyData();
+    const d=JSON.parse(raw);
+    return normalize(d);
+  }catch(e){
+    // Não apaga nada: guarda a cópia quebrada para recuperação manual.
+    try{localStorage.setItem(KEY+'_corrompido_'+Date.now(),localStorage.getItem(KEY)||'')}catch(_){}
+    return emptyData();
+  }
+}
+function normalize(d){
+  const out=emptyData();
+  if(!d||typeof d!=='object')return out;
+  out.stock=Array.isArray(d.stock)?d.stock:[];
+  out.buys=Array.isArray(d.buys)?d.buys:[];
+  out.sales=(Array.isArray(d.sales)?d.sales:[]).map(s=>{
+    const value=Number(s.value)||0;
+    let paid=s.paid;
+    if(paid===undefined||paid===null)paid=(s.status==='Pago'?value:0); // migra o formato antigo
+    return{...s,value,paid:Math.min(Math.max(Number(paid)||0,0),value)};
+  });
+  return out;
+}
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=> (crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2));
+function parseMoney(v){
+  if(typeof v==='number')return v;
+  let s=String(v||'').trim().replace(/[R$\s]/g,'');
+  if(!s)return 0;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  const n=Number(s);return isFinite(n)?n:NaN;
+}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDate(s){
+  if(!s)return'';
+  const d=new Date(String(s).slice(0,10)+'T12:00:00');
+  return isNaN(d)?esc(s):d.toLocaleDateString('pt-BR');
+}
+function normName(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ')}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function show(id){
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  const nav=$('nav-'+id);if(nav)nav.classList.add('on');
+  window.scrollTo({top:0});render();
+}
+function statusOf(s){
+  if(s.paid>=s.value)return{label:'Pago',cls:'paid'};
+  if(s.due&&s.due<today())return{label:'Atrasado',cls:'late'};
+  if(s.paid>0)return{label:'Pagou uma parte',cls:'partial'};
+  return{label:'A pagar',cls:'pending'};
+}
+function stockTotals(excludeId){
+  const totals={};
+  data.stock.forEach(x=>{
+    if(excludeId&&x.id===excludeId)return;
+    const k=normName(x.name);
+    if(!totals[k])totals[k]={name:x.name,q:0};
+    totals[k].q+=(x.type==='Entrada'?Number(x.q)||0:-(Number(x.q)||0));
+  });
+  return totals;
+}
+
+/* ---------- Estoque ---------- */
+function addStock(){
+  const name=$('prod').value.trim(),q=Number($('qty').value),type=$('stockType').value;
+  if(!name||!(q>0)||!Number.isInteger(q))return alert('Informe o produto e uma quantidade inteira válida.');
+  if(type==='Saída'){
+    const have=(stockTotals(editing.stock)[normName(name)]||{q:0}).q;
+    if(q>have)return alert('Não dá para tirar '+q+' de "'+name+'": no estoque só tem '+have+'. Confira se a entrada foi registrada.');
+  }
+  const rec={id:editing.stock||uid(),name,q,type,date:$('stockDate').value||today()};
+  upsert('stock',rec);
+  $('prod').value='';$('qty').value=1;cancelEdit('stock',true);save();
+}
+function quickStock(name,delta){
+  if(delta<0){
+    const have=(stockTotals()[normName(name)]||{q:0}).q;
+    if(have<1)return alert('Estoque de "'+name+'" já está zerado.');
+  }
+  data.stock.unshift({id:uid(),name,q:1,type:delta>0?'Entrada':'Saída',date:today()});
+  save();
+}
+
+/* ---------- Vendas ---------- */
+function addSale(){
+  const name=$('client').value.trim(),value=parseMoney($('saleValue').value);
+  let paid=parseMoney($('salePaid').value);
+  if(!name||!(value>0))return alert('Informe o nome do cliente e um valor válido.');
+  if(isNaN(paid)||paid<0)return alert('O valor já pago não é válido.');
+  if(paid>value)paid=value;
+  const rec={id:editing.sales||uid(),name,desc:$('saleDesc').value.trim(),value,paid,
+    date:$('saleDate').value||today(),due:$('saleDue').value||'',method:$('saleMethod').value,phone:$('salePhone').value.trim()};
+  upsert('sales',rec);
+  ['client','saleDesc','saleValue','salePaid','saleDue','salePhone'].forEach(i=>$(i).value='');
+  $('saleMethod').value='';$('saleDate').value=today();
+  cancelEdit('sales',true);save();
+}
+function markPaid(id){
+  const x=data.sales.find(s=>String(s.id)===String(id));
+  if(x){x.paid=x.value;save()}
+}
+function charge(id){
+  const x=data.sales.find(s=>String(s.id)===String(id));if(!x)return;
+  const digits=String(x.phone||'').replace(/\D/g,'');
+  if(digits.length<10)return alert('Cadastre o WhatsApp dessa cliente na venda para cobrar por aqui.');
+  const num=digits.startsWith('55')?digits:'55'+digits;
+  const falta=money(x.value-x.paid);
+  const msg='Olá, '+x.name+'! Tudo bem? Passando para lembrar do valor de '+falta+' referente a '+(x.desc||'sua compra')+' na Paulla Criarte. Qualquer dúvida, me chama por aqui. Obrigada!';
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+/* ---------- Compras ---------- */
+function addBuy(){
+  const name=$('material').value.trim(),value=parseMoney($('buyValue').value);
+  if(!name||!(value>0))return alert('Informe o material e o valor gasto.');
+  const rec={id:editing.buys||uid(),name,value,date:$('buyDate').value||today(),supplier:$('supplier').value.trim()};
+  upsert('buys',rec);
+  $('material').value='';$('buyValue').value='';$('supplier').value='';$('buyDate').value=today();
+  cancelEdit('buys',true);save();
+}
+
+/* ---------- Editar / excluir ---------- */
+function upsert(type,rec){
+  const i=data[type].findIndex(x=>String(x.id)===String(rec.id));
+  if(i>=0)data[type][i]=rec;else data[type].unshift(rec);
+}
+function edit(type,id){
+  const x=data[type].find(v=>String(v.id)===String(id));if(!x)return;
+  editing[type]=x.id;
+  if(type==='sales'){
+    $('client').value=x.name;$('saleDesc').value=x.desc||'';
+    $('saleValue').value=String(x.value).replace('.',',');$('salePaid').value=String(x.paid||0).replace('.',',');
+    $('saleDate').value=String(x.date||today()).slice(0,10);$('saleDue').value=x.due||'';
+    $('saleMethod').value=x.method||'';$('salePhone').value=x.phone||'';
+    $('saleTitle').textContent='Editar venda';$('saleCancel').style.display='';show('sales');
+  }else if(type==='stock'){
+    $('prod').value=x.name;$('qty').value=x.q;$('stockType').value=x.type;
+    $('stockDate').value=String(x.date||today()).slice(0,10);
+    $('stockTitle').textContent='Editar movimentação';$('stockCancel').style.display='';show('stock');
+  }else{
+    $('material').value=x.name;$('buyValue').value=String(x.value).replace('.',',');
+    $('buyDate').value=String(x.date||today()).slice(0,10);$('supplier').value=x.supplier||'';
+    $('buyTitle').textContent='Editar compra';$('buyCancel').style.display='';show('buys');
+  }
+  window.scrollTo({top:0});
+}
+function cancelEdit(type,silent){
+  editing[type]=null;
+  const map={sales:['saleTitle','Nova venda','saleCancel'],stock:['stockTitle','Entrada e saída de mercadorias','stockCancel'],buys:['buyTitle','Compra de matéria-prima','buyCancel']};
+  const m=map[type];$(m[0]).textContent=m[1];$(m[2]).style.display='none';
+  if(!silent)render();
+}
+function del(type,id){
+  const i=data[type].findIndex(x=>String(x.id)===String(id));if(i<0)return;
+  lastDeleted={type,item:data[type][i],index:i};
+  data[type].splice(i,1);save();
+  $('toastText').textContent='Registro excluído.';
+  $('toast').style.display='flex';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').style.display='none';lastDeleted=null},7000);
+}
+function undoDelete(){
+  if(!lastDeleted)return;
+  data[lastDeleted.type].splice(lastDeleted.index,0,lastDeleted.item);
+  lastDeleted=null;$('toast').style.display='none';save();
+}
+function clearAll(){
+  if(!confirm('Tem certeza? Todos os registros deste aplicativo serão apagados.'))return;
+  if(!confirm('Última confirmação: apagar vendas, estoque e compras? Se não fez backup, toque em Cancelar e faça o backup primeiro.'))return;
+  data=emptyData();save();
+}
+
+/* ---------- Backup ---------- */
+function download(name,content,type){
+  const blob=new Blob([content],{type}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function backup(){download('backup-paulla-criarte-'+today()+'.json',JSON.stringify(data,null,2),'application/json')}
+function importBackup(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  file.text().then(text=>{
+    let parsed;try{parsed=JSON.parse(text)}catch(e){alert('Esse arquivo não é um backup válido.');return}
+    if(!parsed||(!Array.isArray(parsed.sales)&&!Array.isArray(parsed.stock)&&!Array.isArray(parsed.buys))){
+      alert('Esse arquivo não parece ser um backup do Paulla Criarte.');return;
+    }
+    if(!confirm('Restaurar este backup? Ele substitui os dados que estão no aparelho agora.'))return;
+    data=normalize(parsed);save();alert('Backup restaurado com sucesso.');
+  }).catch(()=>alert('Não consegui ler esse arquivo.'));
+  input.value='';
+}
+function exportCsv(){
+  const rows=[['Tipo','Data','Nome','Descrição','Valor','Já pago','Falta']];
+  data.sales.forEach(s=>rows.push(['Venda',fmtDate(s.date),s.name,s.desc||'',String(s.value).replace('.',','),String(s.paid||0).replace('.',','),String(s.value-(s.paid||0)).replace('.',',')]));
+  data.buys.forEach(b=>rows.push(['Compra',fmtDate(b.date),b.name,b.supplier||'',String(b.value).replace('.',','),'','']));
+  data.stock.forEach(x=>rows.push(['Mercadoria '+x.type,fmtDate(x.date),x.name,'Qtd '+x.q,'','','']));
+  const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n');
+  download('paulla-criarte-'+today()+'.csv',csv,'text/csv;charset=utf-8');
+}
+
+/* ---------- Instalação (PWA) ---------- */
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').style.display=''});
+function installApp(){if(deferredInstall){deferredInstall.prompt();deferredInstall=null;$('installBtn').style.display='none'}}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* ---------- Tela ---------- */
+function inMonth(dateStr,month){return !month||String(dateStr||'').slice(0,7)===month}
+function render(){
+  const month=$('monthFilter').value;
+  const salesMonth=data.sales.filter(s=>inMonth(s.date,month));
+  const received=salesMonth.reduce((sum,s)=>sum+(Number(s.paid)||0),0);
+  const spent=data.buys.filter(b=>inMonth(b.date,month)).reduce((sum,b)=>sum+(Number(b.value)||0),0);
+  const pending=data.sales.reduce((sum,s)=>sum+(s.value-(Number(s.paid)||0)),0);
+  $('received').textContent=money(received);
+  $('spent').textContent=money(spent);
+  $('balance').textContent=money(received-spent);
+  $('pending').textContent=money(pending);
+
+  const due=data.sales.filter(s=>s.paid<s.value)
+    .sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
+  $('dueList').innerHTML=due.length?due.map(s=>{
+    const st=statusOf(s);
+    return `<div class="item"><div><b>${esc(s.name)}</b><small>${esc(s.desc||'Venda')}${s.due?' • vence '+fmtDate(s.due):''}</small><span class="pill ${st.cls}">${st.label}</span></div>
+    <div class="side"><b>${money(s.value-s.paid)}</b><div class="actions"><button class="small" onclick="markPaid('${s.id}')">Marcar pago</button></div></div></div>`;
+  }).join(''):'<div class="empty">Ninguém devendo. 🎉</div>';
+
+  const totals=stockTotals();
+  const entries=Object.values(totals).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const low=entries.filter(e=>e.q<=2);
+  $('lowList').innerHTML=low.length?low.map(e=>`<div class="item"><div><b>${esc(e.name)}</b></div><b class="${e.q<=0?'low':''}">${e.q} un.</b></div>`).join('')
+    :'<div class="empty">Nenhum produto acabando.</div>';
+  $('prodNames').innerHTML=entries.map(e=>`<option value="${esc(e.name)}">`).join('');
+  $('stockList').innerHTML=entries.length?entries.map(e=>`<div class="item"><div><b>${esc(e.name)}</b><small>Saldo de unidades</small></div>
+    <div class="side"><b class="${e.q<=0?'low':''}">${e.q}</b>
+    <div class="actions"><button class="small secondary" onclick="quickStock('${esc(e.name).replace(/'/g,"\\'")}',-1)">−1</button><button class="small secondary" onclick="quickStock('${esc(e.name).replace(/'/g,"\\'")}',1)">+1</button></div></div></div>`).join('')
+    :'<div class="empty">Nenhum produto registrado.</div>';
+  $('stockMoves').innerHTML=data.stock.length?data.stock.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small>${x.type} • ${x.q} un. • ${fmtDate(x.date)}</small></div>
+    <div class="actions"><button class="small secondary" onclick="edit('stock','${x.id}')">Editar</button><button class="small danger" onclick="del('stock','${x.id}')">Excluir</button></div></div>`).join('')
+    :'<div class="empty">Nenhuma movimentação.</div>';
+
+  const q=normName($('saleSearch').value);
+  const sales=data.sales.filter(s=>!q||normName(s.name+' '+(s.desc||'')).includes(q));
+  $('salesList').innerHTML=sales.length?sales.map(s=>{
+    const st=statusOf(s),falta=s.value-s.paid;
+    return `<div class="item"><div><b>${esc(s.name)}</b>
+      <small>${esc(s.desc||'Venda')} • ${fmtDate(s.date)}${s.method?' • '+esc(s.method):''}${s.due&&falta>0?' • vence '+fmtDate(s.due):''}</small>
+      <small>Total ${money(s.value)}${s.paid>0&&falta>0?' • já pagou '+money(s.paid)+' • falta '+money(falta):''}</small>
+      <span class="pill ${st.cls}">${st.label}</span></div>
+      <div class="side"><b>${money(falta>0?falta:s.value)}</b>
+      <div class="actions">${falta>0?`<button class="small" onclick="markPaid('${s.id}')">Marcar pago</button>`:''}
+      ${falta>0&&s.phone?`<button class="small gold" onclick="charge('${s.id}')">Cobrar</button>`:''}
+      <button class="small secondary" onclick="edit('sales','${s.id}')">Editar</button>
+      <button class="small danger" onclick="del('sales','${s.id}')">Excluir</button></div></div></div>`;
+  }).join(''):'<div class="empty">Nenhuma venda encontrada.</div>';
+
+  $('buyList').innerHTML=data.buys.length?data.buys.map(b=>`<div class="item"><div><b>${esc(b.name)}</b>
+    <small>${fmtDate(b.date)}${b.supplier?' • '+esc(b.supplier):''}</small></div>
+    <div class="side"><b>${money(b.value)}</b>
+    <div class="actions"><button class="small secondary" onclick="edit('buys','${b.id}')">Editar</button>
+    <button class="small danger" onclick="del('buys','${b.id}')">Excluir</button></div></div></div>`).join('')
+    :'<div class="empty">Nenhuma compra registrada.</div>';
+
+  const hq=normName($('historySearch').value);
+  let all=[
+    ...data.stock.map(x=>({date:x.date,label:`Mercadoria: ${x.type} — ${x.name} (${x.q})`})),
+    ...data.sales.map(s=>({date:s.date,label:`Cliente ${s.name} — ${statusOf(s).label} — ${money(s.value)}`})),
+    ...data.buys.map(b=>({date:b.date,label:`Compra: ${b.name} — ${money(b.value)}`}))
+  ].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(hq)all=all.filter(x=>normName(x.label).includes(hq));
+  $('historyList').innerHTML=all.length?all.map(x=>`<div class="item"><span>${esc(x.label)}</span><small>${fmtDate(x.date)}</small></div>`).join('')
+    :'<div class="empty">Nada por aqui ainda.</div>';
+}
+
+$('monthFilter').value=today().slice(0,7);
+$('monthFilter').addEventListener('change',render);
+$('saleDate').value=today();$('stockDate').value=today();$('buyDate').value=today();
+render();
+</script>
+</body>
+</html>
